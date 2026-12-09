@@ -14,6 +14,8 @@ spec:
     matchLabels:
       {{- include "this-is-fine.selectorLabels" . | nindent 6 }}
   template:
+    {{- include "this-is-fine.checkReserved" (dict "values" .Values.podLabels "path" "podLabels" "own" (include "this-is-fine.labels" .)) }}
+    {{- include "this-is-fine.checkReserved" (dict "values" .Values.podAnnotations "path" "podAnnotations" "own" "checksum/secret: \"\"") }}
     metadata:
       annotations:
         # Restart when the chart's own Secret changes, as the environment is only read at startup

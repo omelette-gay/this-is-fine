@@ -19,6 +19,20 @@ helm.sh/chart: {{ printf "%s-%s" .Chart.Name .Chart.Version | replace "+" "_" }}
 {{- end -}}
 
 {{/*
+Fails if extra pod metadata would replace the chart's own. Checked here rather than in values.schema.json, because Helm 4
+reports propertyNames errors against the wrong value. Takes {values: the extra metadata, path: where it is in the
+values, own: the chart's own metadata, as YAML}.
+*/}}
+{{- define "this-is-fine.checkReserved" -}}
+{{- $own := fromYaml .own -}}
+{{- range $key, $_ := .values -}}
+{{- if hasKey $own $key -}}
+{{- fail (printf "%s: %s is set by the chart, so can't be replaced" $.path $key) -}}
+{{- end -}}
+{{- end -}}
+{{- end -}}
+
+{{/*
 Settings that can be given as a value, which goes in the chart's own Secret, or read from an existing Secret. Each is
 {env: the environment variable, path: where it is in the values, setting: its value, required: whether it must be set}.
 */}}

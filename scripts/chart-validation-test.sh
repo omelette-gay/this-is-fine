@@ -88,9 +88,9 @@ fails "a whitespace-only webhook URL counts as unset" "thisIsFine.discord.webhoo
 fails "the timeout must be a duration" "timeout" "${base[@]}" "${url_value[@]}" --set "thisIsFine.timeout=5 minutes"
 fails "the repeat interval must be a duration" "repeatInterval" \
   "${base[@]}" "${url_value[@]}" --set thisIsFine.repeatInterval=often
-fails "pod labels can't replace the chart's own" "podLabels" \
+fails "pod labels can't replace the chart's own" "podLabels: app.kubernetes.io/name is set by the chart" \
   "${base[@]}" "${url_value[@]}" --set 'podLabels.app\.kubernetes\.io/name=other'
-fails "pod annotations can't replace the chart's own" "podAnnotations" \
+fails "pod annotations can't replace the chart's own" "podAnnotations: checksum/secret is set by the chart" \
   "${base[@]}" "${url_value[@]}" --set 'podAnnotations.checksum/secret=other'
 fails "unknown notifiers are rejected" "notifier" "${base[@]}" "${url_value[@]}" --set thisIsFine.notifier=pigeon
 fails "misspelt values are rejected" "timout" "${base[@]}" "${url_value[@]}" --set thisIsFine.timout=5m

@@ -147,30 +147,12 @@
       "additionalProperties": {
         "type": "string"
       },
-      "propertyNames": {
-        "not": {
-          "enum": [
-            "checksum/secret"
-          ]
-        }
-      },
       "description": "Extra pod annotations. The chart's own annotations can't be replaced"
     },
     "podLabels": {
       "type": "object",
       "additionalProperties": {
         "type": "string"
-      },
-      "propertyNames": {
-        "not": {
-          "enum": [
-            "app.kubernetes.io/name",
-            "app.kubernetes.io/instance",
-            "app.kubernetes.io/version",
-            "app.kubernetes.io/managed-by",
-            "helm.sh/chart"
-          ]
-        }
       },
       "description": "Extra pod labels. The chart's own labels can't be replaced"
     },
