@@ -75,7 +75,8 @@ scripts/chart-validation-test.sh
 
 The image and the chart share a version, which follows [semantic versioning](https://semver.org/). `main` always
 matches the latest release, so **a pull request that changes what's released bumps the version**: anything in `src/`
-or the chart, apart from its README. Changes to docs, tests and CI don't need a bump. To bump it:
+or the chart, apart from its README, `pyproject.toml`'s `[project]` table, or the Python minor version in
+`.python-version`. Changes to docs, tests and CI don't need a bump. To bump it:
 
 1. Change `version` in `pyproject.toml`, and `version` and `appVersion` in `charts/this-is-fine/Chart.yaml`.
 2. Run `uv lock`, as `uv.lock` records the version too.
@@ -85,8 +86,9 @@ CI checks the versions match, and that a change to what's released has a version
 passes, tags the version, publishes the image and the chart, and creates a GitHub release with notes generated from
 the pull requests, so give pull requests titles that make sense in release notes.
 
-Base image updates from Renovate don't need a bump: once merged, the release workflow sees the image's inputs have
-changed since the published image was built, and rebuilds it under the existing tags (see `scripts/plan_release.py`).
+Updates to what builds the image (the Dockerfile's base image and uv, and `pyproject.toml`'s `[build-system]`) don't
+need a bump: once merged, the release workflow sees the image's inputs have changed since the published image was
+built, and rebuilds it under the existing tags (see `scripts/plan_release.py`).
 A change to the Dockerfile that changes behaviour, such as its entrypoint or user, does need a bump: CI can't tell it
 apart from a base image update. If released changes reach `main` without a new version, for example when two pull
 requests bump to the same version, the release workflow refuses to publish until a new version is merged.
@@ -96,3 +98,21 @@ Don't create tags or releases by hand.
 ## Pull requests
 
 Keep each pull request to one change, and describe what it changes and why. CI has to pass before it can be merged.
+
+## Dependency updates
+
+[Renovate](https://docs.renovatebot.com/) keeps dependencies up to date, configured in `renovate.json`. Every update
+waits 3 days after its release, as a broken release is usually fixed or withdrawn by then. Updates come in these pull
+requests:
+
+| Pull request | Contains | When | Merged by |
+|---|---|---|---|
+| **Image (non-major)** | Patch, digest and 1.0+ minor updates to the base image, uv and `uv_build`. Merging rebuilds and republishes the image under the current version | Mondays before 6am | Renovate, once CI passes |
+| **Tooling (non-major)** | Patch, digest and 1.0+ minor updates to GitHub Actions, dev dependencies, and the images and Helm CLI used in CI and releases. Merging publishes nothing | Mondays before 6am | Renovate, once CI passes |
+| **Lock file maintenance** | Refreshes `uv.lock` | Mondays before 6am | Renovate, once CI passes |
+| **Python (minor)** | A new Python minor version. This is a release, so CI fails until you push a version bump to the pull request | As soon as it's out | You |
+| **uv (minor)** | A 0.x minor release of uv and `uv_build`, together | As soon as it's out | You |
+| One per update | Major updates, and minor updates to anything else still 0.x, as those can break things | As soon as it's out | You |
+
+The image and chart this project publishes are pinned by digest wherever they're used, so a rebuilt image only reaches
+users when they update that digest.

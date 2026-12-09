@@ -28,13 +28,21 @@ class Repo:
         self.git("commit", "--quiet", "--message", message)
         return self.git("rev-parse", "HEAD")
 
-    def set_version(self, version: str, dev_dependencies: str = '"pytest>=9"') -> None:
+    def set_version(
+        self, version: str, dev_dependencies: str = '"pytest>=9"', build_backend: str = '"uv_build>=0.13,<0.14"'
+    ) -> None:
         self.write(
             "pyproject.toml",
             f'[project]\nname = "app"\nversion = "{version}"\ndependencies = []\n\n'
-            f"[dependency-groups]\ndev = [{dev_dependencies}]\n",
+            f"[dependency-groups]\ndev = [{dev_dependencies}]\n\n"
+            f'[build-system]\nrequires = [{build_backend}]\nbuild-backend = "uv_build"\n',
         )
+
         self.write("charts/this-is-fine/Chart.yaml", f'apiVersion: v2\nversion: {version}\nappVersion: "{version}"\n')
+
+    def set_python(self, version: str) -> None:
+        self.write(".python-version", f"{version}\n")
+        self.write("Dockerfile", self.path.joinpath("Dockerfile").read_text().replace("3.15-", f"{version}-"))
 
     def run(self, script: str, *args: str) -> subprocess.CompletedProcess[str]:
         return subprocess.run(
@@ -130,6 +138,32 @@ def test_docs_and_dev_dependency_changes_need_no_new_version(repo: Repo) -> None
     assert repo.run("check_versions.py", "main").returncode == 0
 
 
+def test_a_new_python_minor_version_needs_a_new_version(repo: Repo) -> None:
+    # The image's tags must not quietly move to a new Python
+    released(repo, "0.1.0")
+    repo.git("switch", "--quiet", "--create", "change")
+    repo.set_python("3.16")
+    repo.commit()
+
+    result = repo.run("check_versions.py", "main")
+    assert result.returncode == 1
+    assert ".python-version" in result.stdout
+
+    repo.set_version("0.2.0")
+    repo.commit("bump")
+    assert repo.run("check_versions.py", "main").returncode == 0
+
+
+def test_a_build_backend_update_needs_no_new_version(repo: Repo) -> None:
+    # Like the Dockerfile's uv, it only builds the image, so the image is rebuilt instead
+    released(repo, "0.1.0")
+    repo.git("switch", "--quiet", "--create", "change")
+    repo.set_version("0.1.0", build_backend='"uv_build>=0.14,<0.15"')
+    repo.commit()
+
+    assert repo.run("check_versions.py", "main").returncode == 0
+
+
 # plan_release.py: what the release workflow does on main
 
 
@@ -157,6 +191,22 @@ def test_the_image_is_rebuilt_when_its_inputs_changed_since_it_was_built(repo: R
     repo.commit("a later change, which must not hide the base image change")
 
     assert repo.plan("--published-revision", published)["rebuild"] == "true"
+
+
+def test_the_image_is_rebuilt_when_the_build_backend_changed(repo: Repo) -> None:
+    published = released(repo, "0.1.0")
+    repo.set_version("0.1.0", build_backend='"uv_build>=0.14,<0.15"')
+    repo.commit("new build backend")
+
+    assert repo.plan("--published-revision", published)["rebuild"] == "true"
+
+
+def test_the_image_is_not_rebuilt_for_dev_dependency_changes(repo: Repo) -> None:
+    published = released(repo, "0.1.0")
+    repo.set_version("0.1.0", dev_dependencies='"pytest>=10"')
+    repo.commit("new dev dependency")
+
+    assert repo.plan("--published-revision", published)["rebuild"] == "false"
 
 
 def test_an_image_rebuilt_since_its_inputs_changed_is_not_rebuilt_again(repo: Repo) -> None:
