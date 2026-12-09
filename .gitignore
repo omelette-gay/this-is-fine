@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+build/
+dist/
+*.egg-info/
+
+# Tool caches
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+.coverage
+
+# Editors
+.idea/
+*.iml
+.vscode/
+
+# Claude Code's personal settings
+.claude/settings.local.json
