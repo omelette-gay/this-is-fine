@@ -71,6 +71,7 @@ see [CONTRIBUTING.md](../CONTRIBUTING.md#adding-a-notifier).
 - When the version changes on `main`, CI tags the release, creates a GitHub release, and publishes the image and the
   Helm chart. The image and the chart share the version.
 - The image is tagged `X.Y.Z`, `X.Y`, `X` and `latest`, which always points at the latest release (never `main`).
+  There's no `0` tag, as `0.x` minor versions can break things.
 - The base image is pinned by digest, and Renovate updates it. When only the image's inputs change on `main` (the base
   image, or the Python version), CI rebuilds the image under the current version's tags, so security fixes in the base
   image reach users without a new version. The chart isn't republished, as published chart versions never change.

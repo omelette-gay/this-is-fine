@@ -61,6 +61,33 @@ rewriting them. [docs/design.md](docs/design.md#code) describes the interface ea
 3. Test it against a local stand-in for the service, as `tests/test_discord.py` does.
 4. Document its settings in the README's configuration section.
 
+## The image and the chart
+
+CI builds the image, checks the chart's validation with `scripts/chart-validation-test.sh`, and installs the chart in
+a throwaway [kind](https://kind.sigs.k8s.io/) cluster with `scripts/chart-smoke-test.sh`. You can run the validation
+test locally with only Helm installed:
+
+```sh
+scripts/chart-validation-test.sh
+```
+
+## Versions and releases
+
+The image and the chart share a version, which follows [semantic versioning](https://semver.org/). `main` always
+matches the latest release, so **a pull request that changes what's released bumps the version**: anything in `src/`
+or the chart, apart from its README. Changes to docs, tests and CI don't need a bump. To bump it:
+
+1. Change `version` in `pyproject.toml`, and `version` and `appVersion` in `charts/this-is-fine/Chart.yaml`.
+2. Run `uv lock`, as `uv.lock` records the version too.
+
+CI checks the versions match, and that a change to what's released has a version that hasn't been released yet (see
+`scripts/check_versions.py`). When the pull request is merged, the release workflow tags the version, publishes the
+image and the chart, and creates a GitHub release with notes generated from the pull requests, so give pull requests
+titles that make sense in release notes.
+
+Base image updates from Renovate don't need a bump: merging one rebuilds the latest release's image under its existing
+tags. Don't create tags or releases by hand.
+
 ## Pull requests
 
 Keep each pull request to one change, and describe what it changes and why. CI has to pass before it can be merged.

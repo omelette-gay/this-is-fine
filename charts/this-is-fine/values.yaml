@@ -1,0 +1,63 @@
+# this-is-fine's own settings. The README in the repository explains each one.
+thisIsFine:
+  # (Required) The name of the system being watched, such as production. It's used in notifications and metric labels
+  sourceName: ""
+  # How long without a heartbeat before sending a notification
+  timeout: 5m
+  # How often to repeat the notification while heartbeats are still missing, such as 6h. Leave empty not to repeat
+  repeatInterval: ""
+
+  # If set, /webhook only accepts requests with the header "Authorization: Bearer <token>". Set the token as value,
+  # or read it from an existing Secret, not both. If neither is set, anything that can reach the Service can send
+  # heartbeats.
+  webhookToken:
+    value: ""
+    existingSecret:
+      name: ""
+      key: ""
+
+  # Where to send notifications: discord. Then set that notifier's settings below.
+  notifier: discord
+
+  discord:
+    # (Required) The Discord webhook URL. Set it as value, or read it from an existing Secret, not both.
+    webhookUrl:
+      value: ""
+      existingSecret:
+        name: ""
+        key: ""
+    # The name to post as, instead of the webhook's own name. Defaults to this-is-fine
+    username: ""
+
+image:
+  repository: ghcr.io/omelette-gay/this-is-fine
+  # Defaults to the chart's appVersion. Image tags are rebuilt when the base image is updated, so pin by digest in
+  # production, e.g. 1.2.3@sha256:...
+  tag: ""
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+
+service:
+  type: ClusterIP
+  port: 8080
+
+# A Prometheus Operator ServiceMonitor, to scrape the metrics
+serviceMonitor:
+  enabled: false
+  # Defaults to Prometheus's scrape interval
+  interval: ""
+  # Labels your Prometheus selects ServiceMonitors by
+  labels: {}
+
+resources:
+  requests:
+    cpu: 5m
+    memory: 32Mi
+
+podAnnotations: {}
+podLabels: {}
+nodeSelector: {}
+tolerations: []
+affinity: {}
+priorityClassName: ""

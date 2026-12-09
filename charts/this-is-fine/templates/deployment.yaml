@@ -1,0 +1,112 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "this-is-fine.fullname" . }}
+  labels:
+    {{- include "this-is-fine.labels" . | nindent 4 }}
+spec:
+  # State is kept in memory, so there's only ever one replica. Recreate rather than roll, so two pods never send the
+  # same notification.
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "this-is-fine.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      annotations:
+        # Restart when the chart's own Secret changes, as the environment is only read at startup
+        checksum/secret: {{ include "this-is-fine.secretValues" . | sha256sum }}
+        {{- with .Values.podAnnotations }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+      labels:
+        {{- include "this-is-fine.labels" . | nindent 8 }}
+        {{- with .Values.podLabels }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+    spec:
+      # It doesn't use the Kubernetes API
+      automountServiceAccountToken: false
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.priorityClassName }}
+      priorityClassName: {{ . }}
+      {{- end }}
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: this-is-fine
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          env:
+            - name: SOURCE_NAME
+              value: {{ .Values.thisIsFine.sourceName | quote }}
+            - name: TIMEOUT
+              value: {{ .Values.thisIsFine.timeout | quote }}
+            {{- with .Values.thisIsFine.repeatInterval }}
+            - name: REPEAT_INTERVAL
+              value: {{ . | quote }}
+            {{- end }}
+            - name: NOTIFIER
+              value: {{ .Values.thisIsFine.notifier | quote }}
+            {{- if eq .Values.thisIsFine.notifier "discord" }}
+            {{- with .Values.thisIsFine.discord.username }}
+            - name: DISCORD_USERNAME
+              value: {{ . | quote }}
+            {{- end }}
+            {{- end }}
+            {{- $fullname := include "this-is-fine.fullname" . }}
+            {{- range include "this-is-fine.secretSettings" . | fromJsonArray }}
+            {{- if .setting.value }}
+            - name: {{ .env }}
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $fullname }}
+                  key: {{ .env }}
+            {{- else if .setting.existingSecret.name }}
+            - name: {{ .env }}
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .setting.existingSecret.name }}
+                  key: {{ .setting.existingSecret.key }}
+            {{- end }}
+            {{- end }}
+          ports:
+            - name: http
+              containerPort: 8080
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+          {{- with .Values.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
