@@ -35,11 +35,64 @@ jobs:
 
       - name: mypy
         if: ${{ !cancelled() }}
-        run: uv run mypy src tests
+        run: uv run mypy src tests scripts
 
       - name: pytest
         if: ${{ !cancelled() }}
         run: uv run pytest
+
+  # See scripts/check_versions.py and docs/design.md
+  versions:
+    name: check versions
+    runs-on: ubuntu-latest
+    steps:
+      - name: checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # The check needs the base branch and the release tags
+          fetch-depth: 0
+
+      # On main, only that the versions are consistent: the release workflow releases a new version
+      - name: check versions
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: python3 scripts/check_versions.py ${BASE_REF:+"origin/$BASE_REF"}
+
+  # Lints the chart, then installs it in a throwaway kind cluster with the image built from this commit
+  chart:
+    name: test the image and chart
+    runs-on: ubuntu-latest
+    steps:
+      - name: checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: setup Helm
+        uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+        with:
+          version: v4.3.3
+
+      - name: helm lint
+        run: >-
+          helm lint --strict charts/this-is-fine --set thisIsFine.sourceName=ci
+          --set thisIsFine.discord.webhookUrl.value=https://discord.example/webhook
+
+      - name: check the chart's validation
+        run: scripts/chart-validation-test.sh
+
+      - name: build the image
+        run: docker build --tag this-is-fine:ci .
+
+      - name: create a kind cluster
+        uses: helm/kind-action@ea822c7bf1874f08e5a491df991c228edffc3376 # v1.15.2
+
+      - name: load the image into kind
+        run: kind load docker-image this-is-fine:ci --name chart-testing
+
+      - name: smoke test
+        run: scripts/chart-smoke-test.sh this-is-fine ci
 
   # The images are pinned by digest
   actions:

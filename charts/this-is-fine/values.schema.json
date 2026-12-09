@@ -1,0 +1,165 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "thisIsFine"
+  ],
+  "definitions": {
+    "secretSetting": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Set value, or read it from an existing Secret with existingSecret, not both",
+      "properties": {
+        "value": {
+          "type": "string"
+        },
+        "existingSecret": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "key": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
+  },
+  "properties": {
+    "thisIsFine": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sourceName",
+        "timeout",
+        "notifier"
+      ],
+      "properties": {
+        "sourceName": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The name of the system being watched, used in notifications and metric labels"
+        },
+        "timeout": {
+          "type": "string",
+          "minLength": 1,
+          "description": "How long without a heartbeat before sending a notification, such as 5m"
+        },
+        "repeatInterval": {
+          "type": "string",
+          "description": "How often to repeat the notification while heartbeats are still missing. Empty not to repeat"
+        },
+        "webhookToken": {
+          "$ref": "#/definitions/secretSetting"
+        },
+        "notifier": {
+          "enum": [
+            "discord"
+          ],
+          "description": "Where to send notifications"
+        },
+        "discord": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "webhookUrl": {
+              "$ref": "#/definitions/secretSetting"
+            },
+            "username": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "image": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "repository": {
+          "type": "string",
+          "minLength": 1
+        },
+        "tag": {
+          "type": "string"
+        },
+        "pullPolicy": {
+          "enum": [
+            "Always",
+            "IfNotPresent",
+            "Never"
+          ]
+        }
+      }
+    },
+    "imagePullSecrets": {
+      "type": "array"
+    },
+    "service": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "type": "string"
+        },
+        "port": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535
+        }
+      }
+    },
+    "serviceMonitor": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "interval": {
+          "type": "string"
+        },
+        "labels": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "resources": {
+      "type": "object"
+    },
+    "podAnnotations": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "podLabels": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "nodeSelector": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "tolerations": {
+      "type": "array"
+    },
+    "affinity": {
+      "type": "object"
+    },
+    "priorityClassName": {
+      "type": "string"
+    }
+  }
+}

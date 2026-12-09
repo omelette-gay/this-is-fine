@@ -7,7 +7,7 @@ them to your notification channel breaks, the alerts just stop. this-is-fine is 
 yourself: Alertmanager sends it the always-firing `Watchdog` alert, and if that stops arriving, this-is-fine tells you
 directly. Run it somewhere that doesn't share a failure with what it watches, such as another site or another node.
 
-> **Status:** in development, with no release yet. The plan is in [docs/design.md](docs/design.md).
+> **Status:** early. Until 1.0, the configuration may change between minor versions: see the release notes.
 
 ## How it works
 
@@ -19,12 +19,55 @@ directly. Run it somewhere that doesn't share a failure with what it watches, su
 
 It exposes Prometheus metrics, so the watcher can be watched too.
 
-It will be published as a container image and a Helm chart. Installation instructions will be here with the first
-release.
+## Installing
+
+### With Helm
+
+```sh
+helm install this-is-fine oci://ghcr.io/omelette-gay/charts/this-is-fine \
+  --set thisIsFine.sourceName=production \
+  --set thisIsFine.discord.webhookUrl.existingSecret.name=discord-webhook \
+  --set thisIsFine.discord.webhookUrl.existingSecret.key=url
+```
+
+The [chart's README](charts/this-is-fine/README.md) lists its values.
+
+### With Docker
+
+```sh
+docker run -p 8080:8080 \
+  -e SOURCE_NAME=production -e NOTIFIER=discord -e DISCORD_WEBHOOK_URL=https://discord.com/api/webhooks/... \
+  ghcr.io/omelette-gay/this-is-fine:latest
+```
+
+### Image tags
+
+Images are published to `ghcr.io/omelette-gay/this-is-fine` for `linux/amd64` and `linux/arm64`, signed with
+[cosign](https://docs.sigstore.dev/), and with an SBOM and provenance attestation.
+
+| Tag | Points at |
+|---|---|
+| `1.2.3` | That version |
+| `1.2` | The latest `1.2.x` |
+| `1` | The latest `1.x.x` (not published for `0.x` versions) |
+| `latest` | The latest release |
+
+When the base image is updated, the latest release's image is rebuilt under the same tags, so you get security fixes
+without a new version. That means a tag can point at a different image over time: in production, pin by digest, e.g.
+`1.2.3@sha256:...`, and let a tool such as Renovate update it.
+
+To check a signature:
+
+```sh
+cosign verify ghcr.io/omelette-gay/this-is-fine:1.2.3 \
+  --certificate-identity-regexp '^https://github.com/omelette-gay/this-is-fine/' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com
+```
 
 ## Configuration
 
-this-is-fine is configured with environment variables. Durations use the same format as Alertmanager and Prometheus,
+this-is-fine is configured with environment variables. With the Helm chart, set them through its
+[values](charts/this-is-fine/README.md#values) instead. Durations use the same format as Alertmanager and Prometheus,
 such as `30s`, `5m` or `1h30m`.
 
 | Variable | Default | Meaning |
@@ -48,7 +91,8 @@ To check the configuration, run `this-is-fine test-notify`, which sends a test n
 ### Watching more than one Alertmanager
 
 Each instance watches one source. To watch several Alertmanagers, run one instance for each, which also lets each have
-its own timeout and repeat interval. With the Helm chart, that means one release for each.
+its own timeout and repeat interval. With the Helm chart, that means one release for each, e.g.
+`helm install this-is-fine-production ...` and `helm install this-is-fine-staging ...`.
 
 ## Setting up Alertmanager
 
