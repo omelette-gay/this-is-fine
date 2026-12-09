@@ -1,0 +1,160 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": "See CONTRIBUTING.md#dependency-updates for how updates are bundled, and docs/design.md for what merging them publishes",
+  "extends": [
+    "config:recommended",
+    "helpers:pinGitHubActionDigests"
+  ],
+  "minimumReleaseAge": "3 days",
+  "minimumReleaseAgeBehaviour": "timestamp-optional",
+  "internalChecksFilter": "strict",
+  "lockFileMaintenance": {
+    "enabled": true,
+    "schedule": [
+      "before 6am on monday"
+    ],
+    "automerge": true
+  },
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Images pinned as image:version@digest in the workflows: the linters CI runs, and the helper images the release builds with",
+      "managerFilePatterns": [
+        "/^\\.github/workflows/[^/]+\\.ya?ml$/"
+      ],
+      "matchStrings": [
+        "(?<depName>rhysd/actionlint|ghcr\\.io/zizmorcore/zizmor|docker\\.io/tonistiigi/binfmt|moby/buildkit):(?<currentValue>[^@\\s]+)@(?<currentDigest>sha256:[a-f0-9]{64})"
+      ],
+      "datasourceTemplate": "docker"
+    },
+    {
+      "customType": "regex",
+      "description": "The Helm CLI version installed by azure/setup-helm",
+      "managerFilePatterns": [
+        "/^\\.github/workflows/[^/]+\\.ya?ml$/"
+      ],
+      "matchStrings": [
+        "uses: azure/setup-helm@\\S+.*\\n\\s+with:\\n\\s+version: (?<currentValue>v\\S+)"
+      ],
+      "depNameTemplate": "helm/helm",
+      "datasourceTemplate": "github-releases"
+    }
+  ],
+  "packageRules": [
+    {
+      "description": "binfmt's tags are qemu-vX.Y.Z",
+      "matchPackageNames": [
+        "docker.io/tonistiigi/binfmt"
+      ],
+      "versioning": "regex:^qemu-v(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)$"
+    },
+    {
+      "description": "Python packages: dev dependencies are kept up to date through the lock file, within their ranges",
+      "matchManagers": [
+        "pep621"
+      ],
+      "rangeStrategy": "update-lockfile"
+    },
+    {
+      "description": "Tooling: patch and digest updates. Nothing published changes, so these merge themselves once CI passes",
+      "matchManagers": [
+        "github-actions",
+        "pep621",
+        "custom.regex"
+      ],
+      "matchUpdateTypes": [
+        "patch",
+        "digest",
+        "pin",
+        "pinDigest"
+      ],
+      "groupName": "Tooling (non-major)",
+      "schedule": [
+        "before 6am on monday"
+      ],
+      "automerge": true
+    },
+    {
+      "description": "Tooling: minor updates, except to anything still 0.x, as a 0.x minor release can break things. Those get their own pull request, which waits for a human",
+      "matchManagers": [
+        "github-actions",
+        "pep621",
+        "custom.regex"
+      ],
+      "matchUpdateTypes": [
+        "minor"
+      ],
+      "matchCurrentVersion": "!/^v?0\\./",
+      "groupName": "Tooling (non-major)",
+      "schedule": [
+        "before 6am on monday"
+      ],
+      "automerge": true
+    },
+    {
+      "description": "Image: patch and digest updates to what the image is built from. Merging rebuilds and republishes the image under the current version, so these merge themselves once CI passes",
+      "matchPackageNames": [
+        "python",
+        "ghcr.io/astral-sh/uv",
+        "uv_build"
+      ],
+      "matchUpdateTypes": [
+        "patch",
+        "digest",
+        "pin",
+        "pinDigest"
+      ],
+      "groupName": "Image (non-major)",
+      "schedule": [
+        "before 6am on monday"
+      ],
+      "automerge": true
+    },
+    {
+      "description": "Image: minor updates, except to anything still 0.x (see Tooling). Python minor versions are taken out again below",
+      "matchPackageNames": [
+        "python",
+        "ghcr.io/astral-sh/uv",
+        "uv_build"
+      ],
+      "matchUpdateTypes": [
+        "minor"
+      ],
+      "matchCurrentVersion": "!/^v?0\\./",
+      "groupName": "Image (non-major)",
+      "schedule": [
+        "before 6am on monday"
+      ],
+      "automerge": true
+    },
+    {
+      "description": "uv and its build backend: 0.x minor releases get one pull request between them, which waits for a human",
+      "matchPackageNames": [
+        "ghcr.io/astral-sh/uv",
+        "uv_build"
+      ],
+      "matchUpdateTypes": [
+        "minor"
+      ],
+      "groupName": "uv (minor)",
+      "schedule": [
+        "at any time"
+      ],
+      "automerge": false
+    },
+    {
+      "description": "A new Python minor version is a release (see CONTRIBUTING.md), so it gets its own pull request, which waits for a human to add the version bump",
+      "matchPackageNames": [
+        "python"
+      ],
+      "matchUpdateTypes": [
+        "minor"
+      ],
+      "groupName": "Python (minor)",
+      "schedule": [
+        "at any time"
+      ],
+      "automerge": false
+    }
+  ]
+}

@@ -19,10 +19,12 @@ from pathlib import Path
 
 CHART = "charts/this-is-fine"
 # Changes to these are released. The chart's README isn't part of what it installs, and pyproject.toml is compared
-# separately, as only some of it is released.
-RELEASED_PATHS = ["src", CHART, f":(exclude){CHART}/README.md"]
-# The parts of pyproject.toml that are released: not the dev dependencies or tool settings
-RELEASED_PYPROJECT_TABLES = ("project", "build-system")
+# separately, as only some of it is released. A new Python minor version is released too, so that an image's tags
+# never quietly move to a new Python.
+RELEASED_PATHS = ["src", CHART, f":(exclude){CHART}/README.md", ".python-version"]
+# The parts of pyproject.toml that are released: not the dev dependencies or tool settings, nor [build-system], which,
+# like the Dockerfile's uv, only builds the image, so a change to it rebuilds the image instead (see plan_release.py)
+RELEASED_PYPROJECT_TABLES = ("project",)
 
 
 def git(*args: str) -> str:
@@ -78,15 +80,17 @@ def consistency_problems() -> list[str]:
     return problems
 
 
+def changed_pyproject_tables(base: str, tables: tuple[str, ...]) -> list[str]:
+    """Which of these pyproject.toml tables have changed since base."""
+    base_pyproject = tomllib.loads(git("show", f"{base}:pyproject.toml"))
+    pyproject = tomllib.loads((ROOT / "pyproject.toml").read_text())
+    return [f"pyproject.toml's [{table}]" for table in tables if base_pyproject.get(table) != pyproject.get(table)]
+
+
 def released_changes(base: str) -> list[str]:
     """What's changed since base that would be released."""
     changes = git("diff", "--name-only", f"{base}...HEAD", "--", *RELEASED_PATHS).split()
-    base_pyproject = tomllib.loads(git("show", f"{base}:pyproject.toml"))
-    pyproject = tomllib.loads((ROOT / "pyproject.toml").read_text())
-    for table in RELEASED_PYPROJECT_TABLES:
-        if base_pyproject.get(table) != pyproject.get(table):
-            changes.append(f"pyproject.toml's [{table}]")
-    return changes
+    return changes + changed_pyproject_tables(base, RELEASED_PYPROJECT_TABLES)
 
 
 def change_problems(base: str) -> list[str]:

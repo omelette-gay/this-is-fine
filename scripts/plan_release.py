@@ -8,8 +8,8 @@ label). Leave it out if that isn't known, and the image is rebuilt.
 Writes version, release and rebuild to $GITHUB_OUTPUT:
 
 - release: the version has no v<version> tag, so release it. It must be higher than every released version.
-- rebuild: the version has been released, and the image's inputs (the Dockerfile and .python-version) have changed
-  since the published image was built, or a rebuild was forced. Rebuild the image under the version's tags.
+- rebuild: the version has been released, and the image's inputs (the Dockerfile and pyproject.toml's [build-system])
+  have changed since the published image was built, or a rebuild was forced. Rebuild the image under the version's tags.
 
 Refuses (exits 1) if the versions aren't consistent, or if the version has been released but something released has
 changed since, as a rebuild would then publish unreleased changes under an existing version. See docs/design.md.
@@ -19,9 +19,19 @@ import argparse
 import os
 import subprocess
 
-from check_versions import change_problems, consistency_problems, current_version, parse, released_versions, report
+from check_versions import (
+    change_problems,
+    changed_pyproject_tables,
+    consistency_problems,
+    current_version,
+    parse,
+    released_versions,
+    report,
+)
 
-IMAGE_INPUTS = ["Dockerfile", ".python-version"]
+# What builds the image, but isn't released code, so changing it rebuilds the image under the same version
+IMAGE_INPUTS = ["Dockerfile"]
+IMAGE_INPUT_PYPROJECT_TABLES = ("build-system",)
 
 
 def is_commit(revision: str) -> bool:
@@ -33,7 +43,7 @@ def image_inputs_changed_since(revision: str) -> bool:
     result = subprocess.run(["git", "diff", "--quiet", revision, "HEAD", "--", *IMAGE_INPUTS])
     if result.returncode not in (0, 1):
         raise RuntimeError(f"git diff failed, exiting {result.returncode}")
-    return result.returncode == 1
+    return result.returncode == 1 or bool(changed_pyproject_tables(revision, IMAGE_INPUT_PYPROJECT_TABLES))
 
 
 def main() -> None:

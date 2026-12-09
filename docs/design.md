@@ -81,9 +81,10 @@ see [CONTRIBUTING.md](../CONTRIBUTING.md#adding-a-notifier).
 - The image is tagged `X.Y.Z`, `X.Y`, `X` and `latest`, which always points at the latest release (never `main`).
   There's no `0` tag, as `0.x` minor versions can break things.
 - The base image is pinned by digest, and Renovate updates it. When the image's inputs (the Dockerfile and
-  `.python-version`) have changed since the published image was built (its `org.opencontainers.image.revision` label),
-  the release workflow rebuilds it under the current version's tags, so security fixes in the base image reach users
-  without a new version. The chart isn't republished, as published chart versions never change.
+  `pyproject.toml`'s `[build-system]`) have changed since the published image was built (its
+  `org.opencontainers.image.revision` label), the release workflow rebuilds it under the current version's tags, so
+  security fixes in the base image reach users without a new version. A new Python minor version is the exception: it
+  needs a new version, so an image's tags never quietly move to a new Python. The chart isn't republished, as published chart versions never change.
 - If something released has changed since the current version was tagged, the release workflow refuses to publish
   anything, as a rebuild would otherwise ship unreleased changes under an existing version.
 - Because tags are rebuilt, pin the image by `tag@digest` in production. Old digests stay pullable.
