@@ -61,7 +61,16 @@ def test_notify(config: Config) -> None:
 def serve(config: Config, stop: threading.Event) -> None:
     """Receive heartbeats and send notifications until stop is set."""
     watchdog = Watchdog(config.source_name, config.timeout, config.repeat_interval, config.notifier)
-    server = Server(("", config.port), watchdog, config.source_name, config.webhook_token)
+    check_interval = min(MAX_CHECK_INTERVAL_SECONDS, config.timeout / 10)
+    server = Server(
+        ("", config.port),
+        watchdog,
+        config.source_name,
+        config.webhook_token,
+        config.alert_name,
+        # Allow for a few missed checks, and for a check spending a while sending a notification
+        unhealthy_after=3 * check_interval + 60,
+    )
     threading.Thread(target=server.serve_forever, daemon=True).start()
 
     logger.info(
@@ -73,7 +82,6 @@ def serve(config: Config, stop: threading.Event) -> None:
     if config.webhook_token is None:
         logger.warning("WEBHOOK_TOKEN isn't set, so anyone who can reach /webhook can send heartbeats")
 
-    check_interval = min(MAX_CHECK_INTERVAL_SECONDS, config.timeout / 10)
     try:
         while not stop.wait(check_interval):
             watchdog.check()

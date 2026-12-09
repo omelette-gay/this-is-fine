@@ -14,6 +14,8 @@ spec:
     matchLabels:
       {{- include "this-is-fine.selectorLabels" . | nindent 6 }}
   template:
+    {{- include "this-is-fine.checkReserved" (dict "values" .Values.podLabels "path" "podLabels" "own" (include "this-is-fine.labels" .)) }}
+    {{- include "this-is-fine.checkReserved" (dict "values" .Values.podAnnotations "path" "podAnnotations" "own" "checksum/secret: \"\"") }}
     metadata:
       annotations:
         # Restart when the chart's own Secret changes, as the environment is only read at startup
@@ -53,6 +55,8 @@ spec:
             - name: REPEAT_INTERVAL
               value: {{ . | quote }}
             {{- end }}
+            - name: ALERT_NAME
+              value: {{ .Values.thisIsFine.alertName | quote }}
             - name: NOTIFIER
               value: {{ .Values.thisIsFine.notifier | quote }}
             {{- if eq .Values.thisIsFine.notifier "discord" }}
@@ -63,7 +67,7 @@ spec:
             {{- end }}
             {{- $fullname := include "this-is-fine.fullname" . }}
             {{- range include "this-is-fine.secretSettings" . | fromJsonArray }}
-            {{- if .setting.value }}
+            {{- if trim (.setting.value | default "") }}
             - name: {{ .env }}
               valueFrom:
                 secretKeyRef:

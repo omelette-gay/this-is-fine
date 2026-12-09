@@ -3,8 +3,8 @@ name: this-is-fine
 description: A webhook receiver for Alertmanager's Watchdog alert that sends a notification when the heartbeat stops
 type: application
 # The chart and the app share a version, which must match pyproject.toml. CI checks this.
-version: 0.1.0
-appVersion: "0.1.0"
+version: 0.2.0
+appVersion: "0.2.0"
 home: https://github.com/omelette-gay/this-is-fine
 sources:
   - https://github.com/omelette-gay/this-is-fine

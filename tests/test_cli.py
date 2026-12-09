@@ -88,6 +88,8 @@ def test_serve_notifies_when_heartbeats_stop(fake_discord: FakeWebhookService) -
                 break
             except urllib.error.URLError:
                 time.sleep(0.1)
+        else:
+            pytest.fail("couldn't send a heartbeat")
 
         deadline = time.monotonic() + 5
         while not fake_discord.requests and time.monotonic() < deadline:

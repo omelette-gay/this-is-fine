@@ -3,7 +3,7 @@ this-is-fine is watching {{ .Values.thisIsFine.sourceName }}. Point an Alertmana
   http://{{ include "this-is-fine.fullname" . }}.{{ .Release.Namespace }}.svc:{{ .Values.service.port }}/webhook
 
 The README explains how: https://github.com/omelette-gay/this-is-fine#setting-up-alertmanager
-{{- if not (or .Values.thisIsFine.webhookToken.value .Values.thisIsFine.webhookToken.existingSecret.name) }}
+{{- if not (or (trim (.Values.thisIsFine.webhookToken.value | default "")) .Values.thisIsFine.webhookToken.existingSecret.name) }}
 
 thisIsFine.webhookToken isn't set, so anything that can reach the Service can send heartbeats.
 {{- end }}

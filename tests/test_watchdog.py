@@ -1,16 +1,7 @@
+from conftest import FakeClock
+
 from this_is_fine.notifiers import Event, Kind
 from this_is_fine.watchdog import Watchdog
-
-
-class FakeClock:
-    def __init__(self) -> None:
-        self.now = 1000.0
-
-    def __call__(self) -> float:
-        return self.now
-
-    def advance(self, seconds: float) -> None:
-        self.now += seconds
 
 
 class RecordingNotifier:
@@ -168,3 +159,45 @@ def test_status_reports_heartbeats_and_failed_notifications() -> None:
     status = watchdog.status()
     assert (status.missing, status.seconds_since_last_heartbeat) == (True, 300)
     assert (status.heartbeats_total, status.notification_failures_total) == (2, 2)
+
+
+def test_status_reports_how_long_since_the_last_check() -> None:
+    watchdog, clock, _ = make_watchdog()
+    clock.advance(30)
+    assert watchdog.status().seconds_since_last_check == 30
+
+    watchdog.check()
+    clock.advance(5)
+    assert watchdog.status().seconds_since_last_check == 5
+
+
+def test_a_failed_resumed_notification_is_retried() -> None:
+    watchdog, clock, notifier = make_watchdog(timeout=300)
+    clock.advance(300)
+    watchdog.check()
+    watchdog.heartbeat()
+    notifier.failing = True
+    watchdog.check()
+
+    notifier.failing = False
+    watchdog.check()
+
+    assert [event.kind for event in notifier.sent] == [Kind.MISSING, Kind.RESUMED]
+
+
+def test_if_heartbeats_stop_again_before_resumed_got_through_they_are_still_missing() -> None:
+    # Nobody was told they resumed, so there's nothing new to say until they really do
+    watchdog, clock, notifier = make_watchdog(timeout=300)
+    clock.advance(300)
+    watchdog.check()
+    watchdog.heartbeat()
+    notifier.failing = True
+    watchdog.check()
+
+    notifier.failing = False
+    clock.advance(300)
+    watchdog.check()
+    watchdog.heartbeat()
+    watchdog.check()
+
+    assert [event.kind for event in notifier.sent] == [Kind.MISSING, Kind.RESUMED]

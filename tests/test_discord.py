@@ -52,3 +52,11 @@ def test_an_error_from_discord_raises_so_the_notification_is_retried(fake_discor
 
     with pytest.raises(OSError):
         DiscordNotifier(fake_discord.url).send(EVENT)
+
+
+def test_an_unusable_url_raises_without_revealing_it() -> None:
+    # Configuration checks the URL, but the error must never contain its token whatever happens
+    with pytest.raises(OSError) as error:
+        DiscordNotifier("https://discord.example:notaport/api/webhooks/123/secret-token").send(EVENT)
+
+    assert "secret-token" not in str(error.value)

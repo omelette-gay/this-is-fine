@@ -1,6 +1,6 @@
 [project]
 name = "this-is-fine"
-version = "0.1.0"
+version = "0.2.0"
 description = "A webhook receiver for Alertmanager's Watchdog alert that sends a notification when the heartbeat stops"
 readme = "README.md"
 license = "Apache-2.0"
