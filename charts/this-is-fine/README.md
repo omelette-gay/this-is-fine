@@ -20,6 +20,27 @@ node using `nodeSelector` or `affinity`. To watch several Alertmanagers, install
 The image tags are rebuilt when the base image is updated, so in production, pin the image by digest with
 `image.tag`, e.g. `1.2.3@sha256:...`.
 
+If your cluster enforces NetworkPolicies, let in only Alertmanager and Prometheus, so nothing else can send heartbeats.
+For example, with kube-prometheus-stack in the `monitoring` namespace:
+
+```yaml
+networkPolicy:
+  enabled: true
+  from:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: monitoring
+      podSelector:
+        matchLabels:
+          app.kubernetes.io/name: alertmanager
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: monitoring
+      podSelector:
+        matchLabels:
+          app.kubernetes.io/name: prometheus
+```
+
 ## Values
 
 ### this-is-fine
@@ -52,6 +73,8 @@ Secret settings (`webhookToken` and `discord.webhookUrl`) can be given either wa
 | `serviceMonitor.enabled` | `false` | Create a Prometheus Operator ServiceMonitor for the metrics |
 | `serviceMonitor.interval` | Prometheus's default | How often to scrape |
 | `serviceMonitor.labels` | `{}` | Labels your Prometheus selects ServiceMonitors by |
+| `networkPolicy.enabled` | `false` | Create a NetworkPolicy that only lets in the pods in `networkPolicy.from`. Needs a network plugin that enforces NetworkPolicies |
+| `networkPolicy.from` | `[]` | [NetworkPolicy peers](https://kubernetes.io/docs/concepts/services-networking/network-policies/) that may connect: Alertmanager, to send heartbeats, and Prometheus, to scrape the metrics, as both use the same port. Required when `networkPolicy.enabled` is set. The kubelet's probes get through regardless |
 | `resources` | requests of `5m` CPU and `32Mi` memory | |
 | `podAnnotations`, `podLabels` | `{}` | |
 | `nodeSelector`, `tolerations`, `affinity` | none | Where it runs. Keep it away from what it watches |
