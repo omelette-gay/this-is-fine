@@ -53,6 +53,8 @@ spec:
             - name: REPEAT_INTERVAL
               value: {{ . | quote }}
             {{- end }}
+            - name: ALERT_NAME
+              value: {{ .Values.thisIsFine.alertName | quote }}
             - name: NOTIFIER
               value: {{ .Values.thisIsFine.notifier | quote }}
             {{- if eq .Values.thisIsFine.notifier "discord" }}
@@ -63,7 +65,7 @@ spec:
             {{- end }}
             {{- $fullname := include "this-is-fine.fullname" . }}
             {{- range include "this-is-fine.secretSettings" . | fromJsonArray }}
-            {{- if .setting.value }}
+            {{- if trim (.setting.value | default "") }}
             - name: {{ .env }}
               valueFrom:
                 secretKeyRef:

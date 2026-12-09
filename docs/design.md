@@ -18,8 +18,10 @@ somewhere that doesn't share a failure with the thing it watches (another site, 
 - Alertmanager sends the `Watchdog` alert to `POST /webhook` on a short repeat interval, using its standard webhook
   receiver. Which alerts reach this-is-fine is decided by the Alertmanager route, so it stays a plain receiver that's
   wired in only by an explicit route.
-- A payload whose status is `firing` is a heartbeat. A `resolved` one is accepted but isn't a heartbeat: Alertmanager
-  sends it when Prometheus stops sending the alert, which is exactly the failure we're watching for.
+- A payload containing a firing alert named `ALERT_NAME` (`Watchdog` by default) is a heartbeat. Anything else is
+  accepted, so Alertmanager doesn't retry it, but isn't a heartbeat. A `resolved` alert means Prometheus has stopped
+  sending it, which is exactly the failure we're watching for, and other alerts mean the route is wrong, which is
+  logged. Checking the name as well as the route means a misconfigured route can't keep the alarm quiet.
 - It remembers when the last heartbeat arrived. If none has arrived within `TIMEOUT`, it sends a "missing"
   notification. When heartbeats come back, it sends a "resumed" one, saying how long they were missing.
 - Optionally, it repeats the "missing" notification every `REPEAT_INTERVAL` while heartbeats are still missing, so a
@@ -30,9 +32,13 @@ somewhere that doesn't share a failure with the thing it watches (another site, 
   retried.
 - The clock starts when the process starts. If no heartbeat arrives within `TIMEOUT` of a restart, it alerts, which is
   what you want if it restarts while the thing it watches is down.
-- `GET /healthz` is for liveness and readiness probes, and `GET /metrics` tells Prometheus whether heartbeats are
-  missing, how long it's been since the last one, and how many notifications failed, so the watcher can be watched
-  too.
+- `GET /healthz` is for liveness and readiness probes. It fails if checks have stopped, for example because sending a
+  notification is stuck, so Kubernetes restarts it rather than it silently never notifying. `GET /metrics` tells
+  Prometheus whether heartbeats are missing, how long it's been since the last one, and how many notifications failed,
+  so the watcher can be watched too.
+- Anything that can reach it could try to stop it accepting heartbeats, so it holds at most 32 connections at once,
+  each must finish within 10 seconds, and request bodies are limited to 64 KiB. Without a `WEBHOOK_TOKEN`, anything
+  that can reach it can also send heartbeats, so the docs recommend one.
 - `this-is-fine test-notify` sends a test notification, to check the configuration without waiting for an outage.
 
 ## Code

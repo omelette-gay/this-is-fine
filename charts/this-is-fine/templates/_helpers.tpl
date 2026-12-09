@@ -35,11 +35,15 @@ Settings that can be given as a value, which goes in the chart's own Secret, or 
 {{- $values := dict -}}
 {{- range include "this-is-fine.secretSettings" . | fromJsonArray -}}
 {{- $existing := .setting.existingSecret | default dict -}}
-{{- if and .setting.value $existing.name -}}
+{{- $value := trim (.setting.value | default "") -}}
+{{- if and $value (or $existing.name $existing.key) -}}
 {{- fail (printf "%s: set value or existingSecret, not both" .path) -}}
 {{- end -}}
-{{- if .setting.value -}}
-{{- $_ := set $values .env .setting.value -}}
+{{- if and $existing.key (not $existing.name) -}}
+{{- fail (printf "%s.existingSecret: set name as well as key" .path) -}}
+{{- end -}}
+{{- if $value -}}
+{{- $_ := set $values .env $value -}}
 {{- else if $existing.name -}}
 {{- if not $existing.key -}}
 {{- fail (printf "%s.existingSecret: set key as well as name" .path) -}}

@@ -17,6 +17,7 @@ class Status:
     seconds_since_last_heartbeat: float
     heartbeats_total: int
     notification_failures_total: int
+    seconds_since_last_check: float
 
 
 class Watchdog:
@@ -36,6 +37,7 @@ class Watchdog:
         # Heartbeats arrive on several threads. The lock is never held while sending a notification.
         self._lock = threading.Lock()
         self._last_heartbeat = clock()
+        self._last_check = self._last_heartbeat
         self._heartbeats_total = 0
         self._notification_failures_total = 0
         # When the last missing notification was sent, while heartbeats are still missing
@@ -50,17 +52,21 @@ class Watchdog:
 
     def status(self) -> Status:
         with self._lock:
-            seconds_since_last_heartbeat = self._clock() - self._last_heartbeat
+            now = self._clock()
+            seconds_since_last_heartbeat = now - self._last_heartbeat
             return Status(
                 missing=self._is_missing(seconds_since_last_heartbeat),
                 seconds_since_last_heartbeat=seconds_since_last_heartbeat,
                 heartbeats_total=self._heartbeats_total,
                 notification_failures_total=self._notification_failures_total,
+                seconds_since_last_check=now - self._last_check,
             )
 
     def check(self) -> None:
         """Send a notification if one is due. Call this regularly, from one thread at a time."""
         now = self._clock()
+        with self._lock:
+            self._last_check = now
         last_heartbeat = self._last_heartbeat  # heartbeat() may change it while this runs
         if self._is_missing(now - last_heartbeat):
             if self._missing_notification_due(now):

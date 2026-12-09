@@ -29,7 +29,8 @@ The image tags are rebuilt when the base image is updated, so in production, pin
 | `thisIsFine.sourceName` | (required) | The name of the system being watched, used in notifications and metric labels |
 | `thisIsFine.timeout` | `5m` | How long without a heartbeat before sending a notification |
 | `thisIsFine.repeatInterval` | (don't repeat) | How often to repeat the notification while heartbeats are still missing, such as `6h` |
-| `thisIsFine.webhookToken` | (none) | A token Alertmanager must send as `Authorization: Bearer <token>`. Without one, anything that can reach the Service can send heartbeats |
+| `thisIsFine.alertName` | `Watchdog` | The alert that counts as a heartbeat, when it's firing |
+| `thisIsFine.webhookToken` | (none) | A token Alertmanager must send as `Authorization: Bearer <token>`. Use a long random one, e.g. from `openssl rand -hex 32`. Without one, anything that can reach the Service can send heartbeats and keep the alarm quiet |
 | `thisIsFine.notifier` | `discord` | Where to send notifications |
 | `thisIsFine.discord.webhookUrl` | (required for `discord`) | The Discord webhook URL |
 | `thisIsFine.discord.username` | `this-is-fine` | The name to post as, instead of the webhook's own name |

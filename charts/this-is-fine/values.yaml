@@ -6,10 +6,12 @@ thisIsFine:
   timeout: 5m
   # How often to repeat the notification while heartbeats are still missing, such as 6h. Leave empty not to repeat
   repeatInterval: ""
+  # The alert that counts as a heartbeat, when it's firing. kube-prometheus-stack's is Watchdog
+  alertName: Watchdog
 
-  # If set, /webhook only accepts requests with the header "Authorization: Bearer <token>". Set the token as value,
-  # or read it from an existing Secret, not both. If neither is set, anything that can reach the Service can send
-  # heartbeats.
+  # If set, /webhook only accepts requests with the header "Authorization: Bearer <token>". Use a long random token,
+  # e.g. from `openssl rand -hex 32`. Set it as value, or read it from an existing Secret, not both. If neither is set,
+  # anything that can reach the Service can send heartbeats, and so keep the alarm quiet.
   webhookToken:
     value: ""
     existingSecret:

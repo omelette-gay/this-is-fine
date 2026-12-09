@@ -36,7 +36,8 @@
       "required": [
         "sourceName",
         "timeout",
-        "notifier"
+        "notifier",
+        "alertName"
       ],
       "properties": {
         "sourceName": {
@@ -47,11 +48,18 @@
         "timeout": {
           "type": "string",
           "minLength": 1,
-          "description": "How long without a heartbeat before sending a notification, such as 5m"
+          "description": "How long without a heartbeat before sending a notification: a duration such as 5m or 1h30m",
+          "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$"
         },
         "repeatInterval": {
           "type": "string",
-          "description": "How often to repeat the notification while heartbeats are still missing. Empty not to repeat"
+          "description": "How often to repeat the notification while heartbeats are still missing, such as 6h. Empty not to repeat",
+          "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$"
+        },
+        "alertName": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The alert that counts as a heartbeat, when it's firing"
         },
         "webhookToken": {
           "$ref": "#/definitions/secretSetting"
@@ -138,13 +146,33 @@
       "type": "object",
       "additionalProperties": {
         "type": "string"
-      }
+      },
+      "propertyNames": {
+        "not": {
+          "enum": [
+            "checksum/secret"
+          ]
+        }
+      },
+      "description": "Extra pod annotations. The chart's own annotations can't be replaced"
     },
     "podLabels": {
       "type": "object",
       "additionalProperties": {
         "type": "string"
-      }
+      },
+      "propertyNames": {
+        "not": {
+          "enum": [
+            "app.kubernetes.io/name",
+            "app.kubernetes.io/instance",
+            "app.kubernetes.io/version",
+            "app.kubernetes.io/managed-by",
+            "helm.sh/chart"
+          ]
+        }
+      },
+      "description": "Extra pod labels. The chart's own labels can't be replaced"
     },
     "nodeSelector": {
       "type": "object",

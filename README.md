@@ -27,18 +27,24 @@ It exposes Prometheus metrics, so the watcher can be watched too.
 helm install this-is-fine oci://ghcr.io/omelette-gay/charts/this-is-fine \
   --set thisIsFine.sourceName=production \
   --set thisIsFine.discord.webhookUrl.existingSecret.name=discord-webhook \
-  --set thisIsFine.discord.webhookUrl.existingSecret.key=url
+  --set thisIsFine.discord.webhookUrl.existingSecret.key=url \
+  --set thisIsFine.webhookToken.existingSecret.name=this-is-fine-token \
+  --set thisIsFine.webhookToken.existingSecret.key=token
 ```
 
-The [chart's README](charts/this-is-fine/README.md) lists its values.
+The [chart's README](charts/this-is-fine/README.md) lists its values. Set a token, so nothing else that can reach
+this-is-fine can send heartbeats and keep the alarm quiet: see [Setting up Alertmanager](#setting-up-alertmanager).
 
 ### With Docker
 
 ```sh
 docker run -p 8080:8080 \
   -e SOURCE_NAME=production -e NOTIFIER=discord -e DISCORD_WEBHOOK_URL=https://discord.com/api/webhooks/... \
+  -e WEBHOOK_TOKEN="$(openssl rand -hex 32)" \
   ghcr.io/omelette-gay/this-is-fine:latest
 ```
+
+`latest` is fine for trying it out. To run it for real, pin it: see [Image tags](#image-tags).
 
 ### Image tags
 
@@ -69,8 +75,8 @@ This checks the image was built by the release workflow from `main`, not just by
 ## Configuration
 
 this-is-fine is configured with environment variables. With the Helm chart, set them through its
-[values](charts/this-is-fine/README.md#values) instead. Durations use the same format as Alertmanager and Prometheus,
-such as `30s`, `5m` or `1h30m`.
+[values](charts/this-is-fine/README.md#values) instead. Durations are whole days, hours, minutes and seconds, in that
+order, as in Alertmanager and Prometheus: such as `30s`, `5m`, `1h30m` or `1d`.
 
 | Variable | Default | Meaning |
 |---|---|---|
@@ -78,8 +84,9 @@ such as `30s`, `5m` or `1h30m`.
 | `NOTIFIER` | (required) | Where to send notifications: `discord` |
 | `TIMEOUT` | `5m` | How long without a heartbeat before sending a notification |
 | `REPEAT_INTERVAL` | (off) | How often to repeat the notification while heartbeats are still missing, such as `6h` |
-| `WEBHOOK_TOKEN` | (off) | If set, `/webhook` only accepts requests with the header `Authorization: Bearer <token>`. Without it, anyone who can reach `/webhook` can send heartbeats, and a warning is logged at startup |
-| `PORT` | `8080` | The port to listen on |
+| `ALERT_NAME` | `Watchdog` | The alert that counts as a heartbeat, when it's firing. kube-prometheus-stack's is `Watchdog` |
+| `WEBHOOK_TOKEN` | (off) | If set, `/webhook` only accepts requests with the header `Authorization: Bearer <token>`. Use a long random token, e.g. from `openssl rand -hex 32`. Without one, anything that can reach `/webhook` can send heartbeats and keep the alarm quiet, and a warning is logged at startup |
+| `PORT` | `8080` | The port to listen on, on all IPv4 and IPv6 addresses |
 
 Each notifier has its own settings:
 
@@ -129,8 +136,8 @@ Alertmanager, both go down together and nothing tells you.
 
 | Endpoint | Purpose |
 |---|---|
-| `POST /webhook` | Receives Alertmanager's webhook. A `firing` alert is a heartbeat. A `resolved` one is accepted but isn't, as Alertmanager sends it when the alert stops |
-| `GET /healthz` | For liveness and readiness probes |
+| `POST /webhook` | Receives Alertmanager's webhook. A firing alert named `ALERT_NAME` is a heartbeat. Anything else is accepted, so Alertmanager doesn't retry it, but isn't a heartbeat: a `resolved` alert means Prometheus has stopped sending it, and other alerts mean the route is wrong, which is logged |
+| `GET /healthz` | For liveness and readiness probes. Fails if this-is-fine has stopped checking for missing heartbeats, so it's restarted |
 | `GET /metrics` | Prometheus metrics |
 
 Every metric is labelled with `source`:
