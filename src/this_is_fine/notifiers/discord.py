@@ -4,9 +4,12 @@ import json
 import urllib.request
 
 from this_is_fine import __version__
-from this_is_fine.notifiers import Event
+from this_is_fine.notifiers import Event, Kind
 
 TIMEOUT_SECONDS = 10
+
+# The colours Alertmanager's Discord integration uses, so these look like the other alerts in the channel
+COLOURS = {Kind.MISSING: 0x992D22, Kind.RESUMED: 0x2ECC71, Kind.TEST: 0x95A5A6}
 
 
 class DiscordNotifier:
@@ -14,9 +17,16 @@ class DiscordNotifier:
         self._webhook_url = webhook_url
 
     def send(self, event: Event) -> None:
-        """Post the event's message. Raises OSError if Discord can't be reached or returns an error."""
+        """Post the event as an embed. Raises OSError if Discord can't be reached or returns an error."""
         body = {
-            "content": event.message,
+            "embeds": [
+                {
+                    "title": event.title,
+                    "description": event.details,
+                    "color": COLOURS[event.kind],
+                    "footer": {"text": "this-is-fine"},
+                }
+            ],
             # Don't let a source name ping anyone
             "allowed_mentions": {"parse": []},
         }

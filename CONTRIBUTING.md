@@ -54,8 +54,8 @@ rewriting them. [docs/design.md](docs/design.md#code) describes the interface ea
 ## Adding a notifier
 
 1. Add a module in `src/this_is_fine/notifiers/`, with a class that has a `send(event)` method. It should send
-   `event.message`, so every notifier says the same thing, and raise an `OSError` if it can't, so the notification is
-   retried. `notifiers/discord.py` is an example.
+   `event.title` and `event.details`, so every notifier says the same thing, and raise an `OSError` if it can't, so
+   the notification is retried. `notifiers/discord.py` is an example.
 2. Add it to `NOTIFIERS` in `src/this_is_fine/config.py`, reading its settings from its own environment variables,
    named after the notifier (e.g. `SLACK_WEBHOOK_URL`).
 3. Test it against a local stand-in for the service, as `tests/test_discord.py` does.

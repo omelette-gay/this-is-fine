@@ -12,15 +12,14 @@ from this_is_fine.notifiers import Event, Kind
         (Kind.RESUMED, 45, "45s"),
     ],
 )
-def test_the_message_says_which_source_and_for_how_long(kind: Kind, silent_for: float, duration: str) -> None:
-    message = Event(kind, "coven", silent_for=silent_for).message
+def test_the_notification_says_which_source_and_for_how_long(kind: Kind, silent_for: float, duration: str) -> None:
+    event = Event(kind, "coven", silent_for=silent_for)
 
-    assert "coven" in message
-    assert duration in message
+    assert "coven" in event.title
+    assert duration in event.details
 
 
-def test_missing_and_resumed_messages_differ() -> None:
-    missing = Event(Kind.MISSING, "coven", silent_for=300).message
-    resumed = Event(Kind.RESUMED, "coven", silent_for=300).message
+def test_each_kind_of_notification_has_its_own_title() -> None:
+    titles = {Event(kind, "coven", silent_for=300).title for kind in Kind}
 
-    assert missing != resumed
+    assert len(titles) == len(Kind)

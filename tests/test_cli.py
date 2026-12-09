@@ -29,8 +29,9 @@ def test_test_notify_sends_a_test_notification(fake_discord: FakeWebhookService)
     main(["test-notify"], env_for(fake_discord))
 
     [request] = fake_discord.requests
-    assert "test" in request.body["content"]
-    assert "coven" in request.body["content"]
+    [embed] = request.body["embeds"]
+    assert "test" in embed["title"].lower()
+    assert "coven" in embed["title"] + embed["description"]
 
 
 def test_test_notify_fails_if_the_notification_cannot_be_sent(
@@ -86,7 +87,7 @@ def test_serve_notifies_when_heartbeats_stop(fake_discord: FakeWebhookService) -
             time.sleep(0.05)
 
         [notification] = fake_discord.requests
-        assert "coven" in notification.body["content"]
+        assert "coven" in notification.body["embeds"][0]["title"]
     finally:
         stop.set()
         thread.join(timeout=5)

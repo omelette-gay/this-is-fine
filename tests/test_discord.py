@@ -7,12 +7,22 @@ from this_is_fine.notifiers.discord import DiscordNotifier
 EVENT = Event(Kind.MISSING, "coven", silent_for=300)
 
 
-def test_posts_the_message_to_the_webhook(fake_discord: FakeWebhookService) -> None:
+def test_posts_the_notification_to_the_webhook_as_an_embed(fake_discord: FakeWebhookService) -> None:
     DiscordNotifier(fake_discord.url).send(EVENT)
 
     [request] = fake_discord.requests
     assert request.path == "/api/webhooks/123/fake-token"
-    assert request.body["content"] == EVENT.message
+    [embed] = request.body["embeds"]
+    assert (embed["title"], embed["description"]) == (EVENT.title, EVENT.details)
+
+
+def test_each_kind_of_notification_has_its_own_colour(fake_discord: FakeWebhookService) -> None:
+    notifier = DiscordNotifier(fake_discord.url)
+    for kind in Kind:
+        notifier.send(Event(kind, "coven", silent_for=300))
+
+    colours = {request.body["embeds"][0]["color"] for request in fake_discord.requests}
+    assert len(colours) == len(Kind)
 
 
 def test_does_not_ping_anyone(fake_discord: FakeWebhookService) -> None:

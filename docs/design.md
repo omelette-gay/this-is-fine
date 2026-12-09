@@ -43,8 +43,8 @@ The code is split along the lines the tests use, so each part is tested through 
   cover all the timing rules.
 - `server.py` is the HTTP interface. Its tests use a real server and check only what HTTP adds: payload validation,
   auth, the health check and the metrics format.
-- `notifiers/` has the `Event` every notifier is sent, with the message text, so every notifier says the same thing,
-  and one module for each notifier. Notifier tests use a local HTTP server standing in for the real service.
+- `notifiers/` has the `Event` every notifier is sent, with its title and details, so every notifier says the same
+  thing, and one module for each notifier. Notifier tests use a local HTTP server standing in for the real service.
 - `config.py` reads the environment variables listed in the [README](../README.md#configuration), and has the
   registry of notifiers.
 - `__main__.py` wires them together. Its tests run the whole thing, sending notifications to a stand-in service.
