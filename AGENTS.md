@@ -23,10 +23,11 @@ public open source project: keep it small, documented and easy to review.
   services such as Discord.
 - `charts/this-is-fine/` - the Helm chart. Its version and `appVersion` match `pyproject.toml`'s version.
 - `Dockerfile` - the image.
-- `scripts/` - scripts CI runs: the version check and the chart tests.
+- `scripts/` - scripts CI runs: the version check, the release plan and the chart tests. `tests/test_release_scripts.py`
+  tests the first two against throwaway git repositories.
 - `docs/` - design notes.
-- `.github/workflows/` - `ci.yml` runs the checks below on every pull request and on `main`. `release.yml` publishes
-  releases and rebuilds images from `main`.
+- `.github/workflows/` - `ci.yml` runs the checks below on every pull request and on `main`. `release.yml` runs CI on
+  `main`, then publishes releases and rebuilds images, deciding what to do with `scripts/plan_release.py`.
 
 ## Checks
 
@@ -35,7 +36,7 @@ Run these before proposing a change. CI runs all of them:
 ```sh
 uv run ruff check
 uv run ruff format --check
-uv run mypy src tests
+uv run mypy src tests scripts
 uv run pytest
 ```
 
