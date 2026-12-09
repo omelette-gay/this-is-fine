@@ -26,18 +26,6 @@
         "(?<depName>rhysd/actionlint|ghcr\\.io/zizmorcore/zizmor|docker\\.io/tonistiigi/binfmt|moby/buildkit):(?<currentValue>[^@\\s]+)@(?<currentDigest>sha256:[a-f0-9]{64})"
       ],
       "datasourceTemplate": "docker"
-    },
-    {
-      "customType": "regex",
-      "description": "The Helm CLI version installed by azure/setup-helm",
-      "managerFilePatterns": [
-        "/^\\.github/workflows/[^/]+\\.ya?ml$/"
-      ],
-      "matchStrings": [
-        "uses: azure/setup-helm@\\S+.*\\n\\s+with:\\n\\s+version: (?<currentValue>v\\S+)"
-      ],
-      "depNameTemplate": "helm/helm",
-      "datasourceTemplate": "github-releases"
     }
   ],
   "packageRules": [
