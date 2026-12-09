@@ -41,6 +41,7 @@ Each notifier has its own settings:
 | Notifier | Variable | Meaning |
 |---|---|---|
 | `discord` | `DISCORD_WEBHOOK_URL` | The URL of a [Discord webhook](https://support.discord.com/hc/en-us/articles/228383668) |
+| `discord` | `DISCORD_USERNAME` | The name to post as, instead of the webhook's own name. Defaults to `this-is-fine` |
 
 To check the configuration, run `this-is-fine test-notify`, which sends a test notification and exits.
 

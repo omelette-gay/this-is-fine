@@ -16,6 +16,13 @@ def test_posts_the_notification_to_the_webhook_as_an_embed(fake_discord: FakeWeb
     assert (embed["title"], embed["description"]) == (EVENT.title, EVENT.details)
 
 
+def test_posts_as_this_is_fine_rather_than_the_webhook_name(fake_discord: FakeWebhookService) -> None:
+    DiscordNotifier(fake_discord.url).send(EVENT)
+
+    [request] = fake_discord.requests
+    assert request.body["username"] == "this-is-fine"
+
+
 def test_each_kind_of_notification_has_its_own_colour(fake_discord: FakeWebhookService) -> None:
     notifier = DiscordNotifier(fake_discord.url)
     for kind in Kind:

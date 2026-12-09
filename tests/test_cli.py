@@ -34,6 +34,13 @@ def test_test_notify_sends_a_test_notification(fake_discord: FakeWebhookService)
     assert "coven" in embed["title"] + embed["description"]
 
 
+def test_the_discord_username_can_be_changed(fake_discord: FakeWebhookService) -> None:
+    main(["test-notify"], env_for(fake_discord, DISCORD_USERNAME="Watchdog"))
+
+    [request] = fake_discord.requests
+    assert request.body["username"] == "Watchdog"
+
+
 def test_test_notify_fails_if_the_notification_cannot_be_sent(
     fake_discord: FakeWebhookService, capsys: pytest.CaptureFixture[str]
 ) -> None:

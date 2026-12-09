@@ -31,7 +31,9 @@ def _duration(name: str, text: str) -> float:
 
 # Each notifier, by its NOTIFIER name, and how to make it from its own environment variables
 NOTIFIERS: dict[str, Callable[[Mapping[str, str]], Notifier]] = {
-    "discord": lambda env: DiscordNotifier(_require(env, "DISCORD_WEBHOOK_URL")),
+    "discord": lambda env: DiscordNotifier(
+        _require(env, "DISCORD_WEBHOOK_URL"), env.get("DISCORD_USERNAME", "").strip() or None
+    ),
 }
 
 

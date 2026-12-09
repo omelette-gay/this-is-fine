@@ -13,18 +13,20 @@ COLOURS = {Kind.MISSING: 0x992D22, Kind.RESUMED: 0x2ECC71, Kind.TEST: 0x95A5A6}
 
 
 class DiscordNotifier:
-    def __init__(self, webhook_url: str) -> None:
+    def __init__(self, webhook_url: str, username: str | None = None) -> None:
         self._webhook_url = webhook_url
+        self._username = username or "this-is-fine"
 
     def send(self, event: Event) -> None:
         """Post the event as an embed. Raises OSError if Discord can't be reached or returns an error."""
         body = {
+            # Rather than the webhook's own name, which may belong to something else, such as Grafana
+            "username": self._username,
             "embeds": [
                 {
                     "title": event.title,
                     "description": event.details,
                     "color": COLOURS[event.kind],
-                    "footer": {"text": "this-is-fine"},
                 }
             ],
             # Don't let a source name ping anyone
