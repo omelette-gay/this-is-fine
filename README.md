@@ -113,7 +113,11 @@ its own timeout and repeat interval. With the Helm chart, that means one release
 
 Send only the `Watchdog` alert to this-is-fine, on a short repeat interval, from a route of its own placed first so
 the alert doesn't also go to your usual receivers. The timeout should allow for a few missed heartbeats: with
-Alertmanager repeating every minute, the default timeout of 5 minutes is a good fit.
+Alertmanager sending one every minute, the default timeout of 5 minutes is a good fit.
+
+Alertmanager only repeats a notification at a `group_interval`, and only once `repeat_interval` has passed, so set
+`repeat_interval` shorter than `group_interval`. If they're equal, each repeat falls just short and waits for the next
+interval, so heartbeats come every 2 minutes instead.
 
 ```yaml
 route:
@@ -122,8 +126,9 @@ route:
         - alertname = "Watchdog"
       receiver: this-is-fine
       group_wait: 0s
+      # A heartbeat every minute: see above
       group_interval: 1m
-      repeat_interval: 1m
+      repeat_interval: 30s
     # ...your other routes
 receivers:
   - name: this-is-fine
