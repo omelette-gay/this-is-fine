@@ -139,6 +139,23 @@
         }
       }
     },
+    "networkPolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "A NetworkPolicy that only lets the pods in from connect",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "from": {
+          "type": "array",
+          "description": "NetworkPolicy peers that may connect: Alertmanager, to send heartbeats, and Prometheus, to scrape the metrics",
+          "items": {
+            "type": "object"
+          }
+        }
+      }
+    },
     "resources": {
       "type": "object"
     },

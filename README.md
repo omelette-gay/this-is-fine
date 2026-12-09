@@ -7,7 +7,8 @@ them to your notification channel breaks, the alerts just stop. this-is-fine is 
 yourself: Alertmanager sends it the always-firing `Watchdog` alert, and if that stops arriving, this-is-fine tells you
 directly. Run it somewhere that doesn't share a failure with what it watches, such as another site or another node.
 
-> **Status:** early. Until 1.0, the configuration may change between minor versions: see the release notes.
+Versions follow [semantic versioning](https://semver.org/): the configuration, the chart's values, the endpoints and
+the metrics only change incompatibly in a new major version.
 
 ## How it works
 
@@ -34,6 +35,7 @@ helm install this-is-fine oci://ghcr.io/omelette-gay/charts/this-is-fine \
 
 The [chart's README](charts/this-is-fine/README.md) lists its values. Set a token, so nothing else that can reach
 this-is-fine can send heartbeats and keep the alarm quiet: see [Setting up Alertmanager](#setting-up-alertmanager).
+If your cluster enforces NetworkPolicies, also turn on the chart's, to let in only Alertmanager and Prometheus.
 
 ### With Docker
 
@@ -62,15 +64,19 @@ When the base image is updated, the latest release's image is rebuilt under the 
 without a new version. That means a tag can point at a different image over time: in production, pin by digest, e.g.
 `1.2.3@sha256:...`, and let a tool such as Renovate update it.
 
-To check a signature:
+The Helm chart is signed too, from 1.0.0. To check a signature, with cosign 3 or later (earlier versions don't find
+the signatures):
 
 ```sh
 cosign verify ghcr.io/omelette-gay/this-is-fine:1.2.3 \
   --certificate-identity https://github.com/omelette-gay/this-is-fine/.github/workflows/release.yml@refs/heads/main \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
+cosign verify ghcr.io/omelette-gay/charts/this-is-fine:1.2.3 \
+  --certificate-identity https://github.com/omelette-gay/this-is-fine/.github/workflows/release.yml@refs/heads/main \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
 
-This checks the image was built by the release workflow from `main`, not just by something in this repository.
+This checks they were published by the release workflow from `main`, not just by something in this repository.
 
 ## Configuration
 

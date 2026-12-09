@@ -153,11 +153,24 @@ jobs:
     permissions:
       contents: read
       packages: write
+      # Keyless signing with cosign
+      id-token: write
     steps:
       - name: checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      # For cosign, which reads Docker's credentials, not Helm's
+      - name: log in to GHCR
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      - name: setup cosign
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
 
       - name: setup Helm
         uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
@@ -165,13 +178,26 @@ jobs:
           version: v4.3.3
 
       - name: package and push
+        id: push
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.plan.outputs.version }}
         run: |
           helm registry login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<<"$GH_TOKEN"
           helm package charts/this-is-fine --destination dist
-          helm push "dist/this-is-fine-$VERSION.tgz" "$CHARTS"
+          helm push "dist/this-is-fine-$VERSION.tgz" "$CHARTS" 2>&1 | tee push.log
+          digest=$(awk '/^Digest: sha256:[0-9a-f]{64}$/ {print $2}' push.log)
+          if [[ -z $digest ]]; then
+            echo "::error::Couldn't find the chart's digest in helm push's output"
+            exit 1
+          fi
+          echo "digest=$digest" >>"$GITHUB_OUTPUT"
+
+      # Sign by digest, so the signature is for exactly what was pushed
+      - name: sign the chart
+        env:
+          DIGEST: ${{ steps.push.outputs.digest }}
+        run: cosign sign --yes "${CHARTS#oci://}/this-is-fine@$DIGEST"
 
   # Last, so a run that fails partway can be run again: the version only counts as released once it's tagged
   github-release:

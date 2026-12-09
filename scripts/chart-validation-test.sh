@@ -92,6 +92,12 @@ fails "pod labels can't replace the chart's own" "podLabels: app.kubernetes.io/n
   "${base[@]}" "${url_value[@]}" --set 'podLabels.app\.kubernetes\.io/name=other'
 fails "pod annotations can't replace the chart's own" "podAnnotations: checksum/secret is set by the chart" \
   "${base[@]}" "${url_value[@]}" --set 'podAnnotations.checksum/secret=other'
+renders_without "no NetworkPolicy unless asked for" "kind: NetworkPolicy" "${base[@]}" "${url_value[@]}"
+renders "a NetworkPolicy letting in the pods it's given" "heartbeat-sender: allowed" \
+  "${base[@]}" "${url_value[@]}" --set networkPolicy.enabled=true \
+  --set 'networkPolicy.from[0].podSelector.matchLabels.heartbeat-sender=allowed'
+fails "a NetworkPolicy needs pods to let in" "networkPolicy.from" \
+  "${base[@]}" "${url_value[@]}" --set networkPolicy.enabled=true
 fails "unknown notifiers are rejected" "notifier" "${base[@]}" "${url_value[@]}" --set thisIsFine.notifier=pigeon
 fails "misspelt values are rejected" "timout" "${base[@]}" "${url_value[@]}" --set thisIsFine.timout=5m
 

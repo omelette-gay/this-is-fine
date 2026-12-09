@@ -52,6 +52,20 @@ serviceMonitor:
   # Labels your Prometheus selects ServiceMonitors by
   labels: {}
 
+# A NetworkPolicy that only lets the pods in `from` connect, so nothing else can send heartbeats. Alertmanager sends
+# heartbeats and Prometheus scrapes the metrics on the same port, so list both. The kubelet's probes still get through, as
+# a pod can't block its own node. It needs a network plugin that enforces NetworkPolicies.
+networkPolicy:
+  enabled: false
+  # NetworkPolicy peers, for example:
+  # - namespaceSelector:
+  #     matchLabels:
+  #       kubernetes.io/metadata.name: monitoring
+  #   podSelector:
+  #     matchLabels:
+  #       app.kubernetes.io/name: alertmanager
+  from: []
+
 resources:
   requests:
     cpu: 5m
