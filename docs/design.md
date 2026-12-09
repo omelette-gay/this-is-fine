@@ -16,36 +16,42 @@ somewhere that doesn't share a failure with the thing it watches (another site, 
 ## How it works
 
 - Alertmanager sends the `Watchdog` alert to `POST /webhook` on a short repeat interval, using its standard webhook
-  receiver. this-is-fine treats any valid Alertmanager webhook payload as a heartbeat: which alerts reach it is decided
-  by the Alertmanager route, so it stays a plain receiver that's wired in only by an explicit route.
+  receiver. Which alerts reach this-is-fine is decided by the Alertmanager route, so it stays a plain receiver that's
+  wired in only by an explicit route.
+- A payload whose status is `firing` is a heartbeat. A `resolved` one is accepted but isn't a heartbeat: Alertmanager
+  sends it when Prometheus stops sending the alert, which is exactly the failure we're watching for.
 - It remembers when the last heartbeat arrived. If none has arrived within `TIMEOUT`, it sends a "missing"
-  notification. When heartbeats come back, it sends a "resumed" one.
+  notification. When heartbeats come back, it sends a "resumed" one, saying how long they were missing.
 - Optionally, it repeats the "missing" notification every `REPEAT_INTERVAL` while heartbeats are still missing, so a
   single message is harder to miss.
-- If a notification fails to send, it tries again on the next check rather than losing it.
+- If a notification fails to send, it tries again on the next check rather than losing it. If a "missing"
+  notification never got through, there's no "resumed" one.
+- It checks every tenth of `TIMEOUT`, but at least every 10 seconds, which is also how often failed notifications are
+  retried.
 - The clock starts when the process starts. If no heartbeat arrives within `TIMEOUT` of a restart, it alerts, which is
   what you want if it restarts while the thing it watches is down.
-- `GET /healthz` is for liveness and readiness probes, and `GET /metrics` gives Prometheus the time of the last
-  heartbeat, whether heartbeats are missing, and how many notifications failed, so the watcher can be watched too.
+- `GET /healthz` is for liveness and readiness probes, and `GET /metrics` tells Prometheus whether heartbeats are
+  missing, how long it's been since the last one, and how many notifications failed, so the watcher can be watched
+  too.
 - `this-is-fine test-notify` sends a test notification, to check the configuration without waiting for an outage.
 
-## Configuration
+## Code
 
-Everything is configured with environment variables, so it fits containers and Helm charts. Durations use the same
-format as Alertmanager and Prometheus (e.g. `30s`, `5m`, `1h`).
+The code is split along the lines the tests use, so each part is tested through its own small interface:
 
-| Variable | Default | Meaning |
-|---|---|---|
-| `SOURCE_NAME` | (required) | The name of the watched system, e.g. `coven`. Used in notifications and metric labels |
-| `TIMEOUT` | `5m` | How long without a heartbeat before notifying |
-| `REPEAT_INTERVAL` | (off) | How often to repeat the "missing" notification while heartbeats are still missing |
-| `WEBHOOK_TOKEN` | (off) | If set, `/webhook` requires `Authorization: Bearer <token>`. If unset, it's open, and a warning is logged at startup |
-| `NOTIFIER` | (required) | Which notifier to use: `discord` |
-| `DISCORD_WEBHOOK_URL` | | The Discord webhook to post to, for the `discord` notifier |
-| `PORT` | `8080` | The port to listen on |
+- `watchdog.py` decides when to notify. Its tests use a fake clock and a notifier that records what it's sent, and
+  cover all the timing rules.
+- `server.py` is the HTTP interface. Its tests use a real server and check only what HTTP adds: payload validation,
+  auth, the health check and the metrics format.
+- `notifiers/` has the `Event` every notifier is sent, with its title and details, so every notifier says the same
+  thing, and one module for each notifier. Notifier tests use a local HTTP server standing in for the real service.
+- `config.py` reads the environment variables listed in the [README](../README.md#configuration), and has the
+  registry of notifiers.
+- `__main__.py` wires them together. Its tests run the whole thing, sending notifications to a stand-in service.
 
-Each notifier is a small module with a single method, and reads its own environment variables. Adding one (Slack,
-ntfy, a generic webhook) should be one module, its tests and its documentation.
+Each notifier is a class with a `send(event)` method, which raises an `OSError` if the event couldn't be sent. Adding
+one (Slack, ntfy, a generic webhook) should be one module, a line in the registry, its tests and its documentation:
+see [CONTRIBUTING.md](../CONTRIBUTING.md#adding-a-notifier).
 
 ## Deliberate limits
 

@@ -40,6 +40,27 @@ CI also lints the GitHub Actions workflows with [actionlint](https://github.com/
 - **Write commit messages as a short sentence describing the change**, such as "Repeat the missing notification while
   heartbeats are still missing", without type prefixes.
 
+## Tests
+
+Tests check behaviour through a small interface, not how the code works inside, so the code can be refactored without
+rewriting them. [docs/design.md](docs/design.md#code) describes the interface each part is tested through. In short:
+
+- Timing rules are tested on the `Watchdog`, with a fake clock. Don't sleep in tests.
+- HTTP behaviour is tested against a real server on a random port.
+- Notifiers are tested against a local HTTP server standing in for the real service (see `tests/conftest.py`), not by
+  mocking `urllib`.
+- Write the test first and watch it fail, so you know it tests something.
+
+## Adding a notifier
+
+1. Add a module in `src/this_is_fine/notifiers/`, with a class that has a `send(event)` method. It should send
+   `event.title` and `event.details`, so every notifier says the same thing, and raise an `OSError` if it can't, so
+   the notification is retried. `notifiers/discord.py` is an example.
+2. Add it to `NOTIFIERS` in `src/this_is_fine/config.py`, reading its settings from its own environment variables,
+   named after the notifier (e.g. `SLACK_WEBHOOK_URL`).
+3. Test it against a local stand-in for the service, as `tests/test_discord.py` does.
+4. Document its settings in the README's configuration section.
+
 ## Pull requests
 
 Keep each pull request to one change, and describe what it changes and why. CI has to pass before it can be merged.

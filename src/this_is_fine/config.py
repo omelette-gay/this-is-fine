@@ -1,0 +1,68 @@
+"""Configuration, read from environment variables."""
+
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass
+
+from this_is_fine.durations import parse_duration
+from this_is_fine.notifiers import Notifier
+from this_is_fine.notifiers.discord import DiscordNotifier
+
+
+class ConfigError(Exception):
+    pass
+
+
+def _require(env: Mapping[str, str], name: str) -> str:
+    value = env.get(name, "").strip()
+    if not value:
+        raise ConfigError(f"{name} must be set")
+    return value
+
+
+def _duration(name: str, text: str) -> float:
+    try:
+        seconds = parse_duration(text)
+    except ValueError:
+        raise ConfigError(f"{name} must be a duration such as 30s, 5m or 1h30m, not {text!r}") from None
+    if seconds <= 0:
+        raise ConfigError(f"{name} must be longer than 0s")
+    return seconds
+
+
+# Each notifier, by its NOTIFIER name, and how to make it from its own environment variables
+NOTIFIERS: dict[str, Callable[[Mapping[str, str]], Notifier]] = {
+    "discord": lambda env: DiscordNotifier(
+        _require(env, "DISCORD_WEBHOOK_URL"), env.get("DISCORD_USERNAME", "").strip() or None
+    ),
+}
+
+
+@dataclass(frozen=True)
+class Config:
+    source_name: str
+    timeout: float
+    repeat_interval: float | None
+    webhook_token: str | None
+    port: int
+    notifier: Notifier
+
+    @classmethod
+    def from_env(cls, env: Mapping[str, str]) -> Config:
+        """Read the configuration, raising ConfigError with a message for the user if it's invalid."""
+        port = env.get("PORT", "").strip() or "8080"
+        if not port.isdigit():
+            raise ConfigError(f"PORT must be a port number, not {port!r}")
+
+        notifier_name = _require(env, "NOTIFIER")
+        if notifier_name not in NOTIFIERS:
+            raise ConfigError(f"NOTIFIER must be one of {', '.join(sorted(NOTIFIERS))}, not {notifier_name!r}")
+
+        repeat_interval = env.get("REPEAT_INTERVAL", "").strip()
+        return cls(
+            source_name=_require(env, "SOURCE_NAME"),
+            timeout=_duration("TIMEOUT", env.get("TIMEOUT", "").strip() or "5m"),
+            repeat_interval=_duration("REPEAT_INTERVAL", repeat_interval) if repeat_interval else None,
+            webhook_token=env.get("WEBHOOK_TOKEN", "").strip() or None,
+            port=int(port),
+            notifier=NOTIFIERS[notifier_name](env),
+        )
