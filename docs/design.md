@@ -68,13 +68,18 @@ see [CONTRIBUTING.md](../CONTRIBUTING.md#adding-a-notifier).
 - The version is in `pyproject.toml`, and follows semantic versioning. `main` always matches the latest release: a pull
   request that changes what the receiver or the Helm chart does bumps the version, and CI checks this. Changes to
   documentation, tests and CI don't need a bump.
-- When the version changes on `main`, CI tags the release, creates a GitHub release, and publishes the image and the
-  Helm chart. The image and the chart share the version.
+- The release workflow only publishes from `main`, and only after CI passes there. It decides what to do from what's
+  already published, not from the last push, so a run that's cancelled or fails is picked up by the next one.
+- When `main` has a version with no tag, it publishes the image and the Helm chart, then tags the release and creates a
+  GitHub release. The image and the chart share the version. The version must be higher than every earlier release.
 - The image is tagged `X.Y.Z`, `X.Y`, `X` and `latest`, which always points at the latest release (never `main`).
   There's no `0` tag, as `0.x` minor versions can break things.
-- The base image is pinned by digest, and Renovate updates it. When only the image's inputs change on `main` (the base
-  image, or the Python version), CI rebuilds the image under the current version's tags, so security fixes in the base
-  image reach users without a new version. The chart isn't republished, as published chart versions never change.
+- The base image is pinned by digest, and Renovate updates it. When the image's inputs (the Dockerfile and
+  `.python-version`) have changed since the published image was built (its `org.opencontainers.image.revision` label),
+  the release workflow rebuilds it under the current version's tags, so security fixes in the base image reach users
+  without a new version. The chart isn't republished, as published chart versions never change.
+- If something released has changed since the current version was tagged, the release workflow refuses to publish
+  anything, as a rebuild would otherwise ship unreleased changes under an existing version.
 - Because tags are rebuilt, pin the image by `tag@digest` in production. Old digests stay pullable.
 - Only the latest release is rebuilt.
 

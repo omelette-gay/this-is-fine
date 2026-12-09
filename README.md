@@ -60,9 +60,11 @@ To check a signature:
 
 ```sh
 cosign verify ghcr.io/omelette-gay/this-is-fine:1.2.3 \
-  --certificate-identity-regexp '^https://github.com/omelette-gay/this-is-fine/' \
+  --certificate-identity https://github.com/omelette-gay/this-is-fine/.github/workflows/release.yml@refs/heads/main \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
+
+This checks the image was built by the release workflow from `main`, not just by something in this repository.
 
 ## Configuration
 

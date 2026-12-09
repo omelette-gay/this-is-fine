@@ -23,7 +23,7 @@ CI runs all of these on every pull request:
 ```sh
 uv run ruff check           # lint
 uv run ruff format --check  # formatting (run `uv run ruff format` to fix)
-uv run mypy src tests       # type checks
+uv run mypy src tests scripts  # type checks
 uv run pytest               # tests
 ```
 
@@ -81,12 +81,17 @@ or the chart, apart from its README. Changes to docs, tests and CI don't need a 
 2. Run `uv lock`, as `uv.lock` records the version too.
 
 CI checks the versions match, and that a change to what's released has a version that hasn't been released yet (see
-`scripts/check_versions.py`). When the pull request is merged, the release workflow tags the version, publishes the
-image and the chart, and creates a GitHub release with notes generated from the pull requests, so give pull requests
-titles that make sense in release notes.
+`scripts/check_versions.py`). When the pull request is merged, the release workflow runs CI on `main` and, if it
+passes, tags the version, publishes the image and the chart, and creates a GitHub release with notes generated from
+the pull requests, so give pull requests titles that make sense in release notes.
 
-Base image updates from Renovate don't need a bump: merging one rebuilds the latest release's image under its existing
-tags. Don't create tags or releases by hand.
+Base image updates from Renovate don't need a bump: once merged, the release workflow sees the image's inputs have
+changed since the published image was built, and rebuilds it under the existing tags (see `scripts/plan_release.py`).
+A change to the Dockerfile that changes behaviour, such as its entrypoint or user, does need a bump: CI can't tell it
+apart from a base image update. If released changes reach `main` without a new version, for example when two pull
+requests bump to the same version, the release workflow refuses to publish until a new version is merged.
+
+Don't create tags or releases by hand.
 
 ## Pull requests
 

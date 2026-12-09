@@ -1,10 +1,9 @@
 name: CI
 
+# Pull requests run it directly. On main, the release workflow runs it first, and only publishes if it passes.
 on:
   pull_request:
-  push:
-    branches:
-      - main
+  workflow_call:
 
 permissions:
   contents: read
@@ -53,7 +52,7 @@ jobs:
           # The check needs the base branch and the release tags
           fetch-depth: 0
 
-      # On main, only that the versions are consistent: the release workflow releases a new version
+      # Without a base ref (on main), only that the versions are consistent: the release workflow checks the rest
       - name: check versions
         env:
           BASE_REF: ${{ github.base_ref }}
