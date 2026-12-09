@@ -1,0 +1,22 @@
+name: Feature request
+description: Suggest a new feature or notifier
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        this-is-fine is deliberately small: please read docs/design.md, which explains the limits it keeps on purpose,
+        before suggesting a feature.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would this solve?
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: What would you like to happen?
+      description: Including any new configuration it would need.
+    validations:
+      required: true
